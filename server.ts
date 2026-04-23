@@ -202,16 +202,30 @@ async function startServer() {
   }
 
   // Vite
+  console.log(`[STARTUP] Initializing server in ${process.env.NODE_ENV === 'production' ? 'PRODUCTION' : 'DEVELOPMENT'} mode...`);
+  
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({ server: { middlewareMode: true }, appType: 'spa' });
     app.use(vite.middlewares);
   } else {
     const dist = path.join(process.cwd(), 'dist');
+    console.log(`[STARTUP] Serving static files from: ${dist}`);
     app.use(express.static(dist));
-    app.get('*', (req, res) => res.sendFile(path.join(dist, 'index.html')));
+    app.get('*', (req, res) => {
+      const indexPath = path.join(dist, 'index.html');
+      res.sendFile(indexPath);
+    });
   }
 
-  app.listen(PORT, '0.0.0.0', () => console.log(`Server UP: http://localhost:${PORT}`));
+  // Bind to port 3000 for standard environments (Cloud Run/AI Studio)
+  // Vercel handles the listening automatically for its serverless functions
+  if (!process.env.VERCEL) {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on http://0.0.0.0:${PORT}`);
+    });
+  }
+
+  return app;
 }
 
-startServer();
+export const appPromise = startServer();
