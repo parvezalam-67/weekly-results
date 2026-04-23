@@ -44,7 +44,8 @@ export async function fetchSheetData(category: Category = 'FOREX', input = DEFAU
     const response = await fetch(`/api/fetch-sheet?id=${encodeURIComponent(currentId)}&category=${category}`);
     if (!response.ok) {
       const errData = await response.json().catch(() => ({}));
-      throw new Error(errData.error || 'Connection failed. Make sure your sheet is "Published to web".');
+      const detailedError = errData.error || 'Connection failed';
+      throw new Error(`[SERVER ERROR]: ${detailedError}. Check "Published to web" settings.`);
     }
     
     return await response.json();

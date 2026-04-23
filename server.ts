@@ -58,19 +58,23 @@ async function startServer() {
 
       const response = await fetch(url, fetchOptions);
       if (!response.ok) {
-        throw new Error(`Google Sheet not reachable (HTTP ${response.status}). Ensure it is "Published to web".`);
+        throw new Error(`Google Sheet not reachable (HTTP ${response.status}). Current URL: ${url}. Ensure it is "Published to web" and tab is active.`);
       }
 
       const html = await response.text();
       
-      // Private sheet detection
-      if (html.includes('google-signin-frame') || html.includes('Sign in') || html.includes('Service Login')) {
-        throw new Error('This sheet is private. Use File -> Share -> "Publish to the web" and choose "Web Page".');
+      // Private sheet or empty response detection
+      if (!html || html.length < 500) {
+         throw new Error(`Received an invalid response from Google (Size: ${html?.length}). Ensure you published the "Entire Document" as a "Web Page". URL: ${url}`);
+      }
+
+      if (html.includes('google-signin-frame') || html.includes('Sign in') || html.includes('Service Login') || html.includes('Unauthorized')) {
+        throw new Error('This sheet is private. Use File -> Share -> "Publish to the web" and choose "Web Page" for the "Entire Document".');
       }
 
       const dom = new JSDOM(html);
       const doc = dom.window.document;
-      const tables = Array.from(doc.querySelectorAll('table'));
+      const tables = Array.from(doc.querySelectorAll('table, .waffle, .grid-container table'));
       
       // Search for the data table
       let table = tables.find(t => {
